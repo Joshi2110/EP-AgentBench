@@ -1,3 +1,6 @@
+> **Superseded.** Historical draft kept for the record. The current overview is the
+> [README](../README.md) and the [research report](research-report.md).
+
 # EP-AgentBench & EP-Agent
 
 Scientific code can run and produce plausible numbers while violating its
