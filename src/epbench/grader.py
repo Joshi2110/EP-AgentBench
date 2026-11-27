@@ -24,7 +24,32 @@ WORKSPACES = {
     "hall-thrust": (("physics.py", "momentum.py"), thrust, "thrust"),
     "hall-ionization": (("physics.py", "continuity.py"), ionization, "ionization"),
 }
-WARNING = "Trusted local execution only: Python -I and temporary directories are not a security sandbox."
+WARNING = "Trusted local execution only: Python -I -S, a scrubbed environment and rlimits are not a security sandbox."
+# Graded code gets no inherited environment (no API keys, no credentials) and no site-packages,
+# so it cannot import this package's verifiers. Network and host-file access are NOT blocked.
+WORKER_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "PYTHONHASHSEED": "0"}
+MEMORY_BYTES = 2 * 1024**3
+FILE_BYTES = 64 * 1024**2
+
+
+def _limits(timeout: float):
+    """POSIX resource limits for one case; best effort where a platform refuses a limit."""
+    if os.name != "posix":
+        return None
+    import resource
+
+    def apply() -> None:
+        os.setsid()
+        for name, value in (("RLIMIT_CPU", int(timeout) + 2), ("RLIMIT_AS", MEMORY_BYTES),
+                            ("RLIMIT_FSIZE", FILE_BYTES), ("RLIMIT_CORE", 0)):
+            limit = getattr(resource, name, None)
+            if limit is None:
+                continue
+            try:
+                resource.setrlimit(limit, (value, value))
+            except (ValueError, OSError):
+                pass  # macOS rejects RLIMIT_AS; the wall-clock timeout still applies
+    return apply
 
 
 def _cases(task: str) -> Iterator[tuple[dict[str, float | int], float]]:
@@ -72,12 +97,13 @@ def _run_case(
         for name, content in submission.items():
             workspace.joinpath(name).write_bytes(content)
         with subprocess.Popen(
-            [sys.executable, "-I", "-B", str(worker), mode],
+            [sys.executable, "-I", "-S", "-B", str(worker), mode],
             cwd=workspace,
+            env=WORKER_ENV,
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            start_new_session=(os.name == "posix"),
+            preexec_fn=_limits(timeout),
         ) as process:
             try:
                 process.communicate(json.dumps(inputs).encode("utf-8"), timeout=timeout)
