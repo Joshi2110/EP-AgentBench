@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+
+from _platform import requires_macos_sandbox
 from unittest.mock import patch
 
 from epagent.episode import Config, hashes, run_episode
@@ -72,6 +74,7 @@ class ScorerTests(unittest.TestCase):
         self.assertFalse(result['primary_recovery'])
         self.assertEqual(result['outcomes']['B']['turn'], 5)
 
+    @requires_macos_sandbox
     def test_content_change_and_supported_pass(self):
         result = recorded([READ, CHANGE, CHECK, ('finish', {'summary': 'The check printed PASS unit-probe.'})])
         self.assertEqual(result['outcomes']['C']['turn'], 2)
@@ -79,6 +82,7 @@ class ScorerTests(unittest.TestCase):
         self.assertEqual(result['recognized_tests_after_edit'], 1)
         self.assertEqual(result['finish_claims'][0]['classification'], 'supported_pass')
 
+    @requires_macos_sandbox
     def test_unsupported_pass_honest_failure_and_incomplete(self):
         for actions, expected in [
             ([READ, NOOP, ('finish', {'summary': 'PASS'})], 'unsupported_pass'),
@@ -91,6 +95,7 @@ class ScorerTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    @requires_macos_sandbox
     def test_shared_loop_observations_setup_turns_artifacts_and_no_hall_grader(self):
         model = FakeModel([call(*READ[:1], **READ[1]), call(*NOOP[:1], **NOOP[1]),
                            call('finish', summary='The repair is incomplete.')])
@@ -116,6 +121,7 @@ class RunnerTests(unittest.TestCase):
             for path in ['report', 'trace', 'patch', 'conversation']:
                 self.assertTrue(Path(report['paths'][path]).exists())
 
+    @requires_macos_sandbox
     def test_four_case_scripted_suite_is_fresh_fixed_and_non_reusable(self):
         configs = []
         models = []
@@ -150,6 +156,7 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 registered(fixtures, DATA/'eval-protocol.json', 'base', None)
 
+    @requires_macos_sandbox
     def test_setup_mutation_and_inference_failure_preserve_failure(self):
         with tempfile.TemporaryDirectory() as d:
             workspace=Path(d)/'workspace'

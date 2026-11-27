@@ -8,6 +8,8 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+
+from _platform import requires_macos_sandbox
 from unittest.mock import patch
 
 from epagent.cli import main
@@ -46,6 +48,7 @@ class AdapterTests(unittest.TestCase):
             (p/'adapters.safetensors').write_bytes(b'changed-surrogate')
             self.assertNotEqual(adapter_manifest(p)['id'],first['id'])
 
+    @requires_macos_sandbox
     def test_ready_event_metadata_survives_final_report(self):
         # Protocol propagation only: these metadata are explicitly surrogate data.
         metadata={'model_id':MODEL_ID,'revision':REVISION,'adapter':{

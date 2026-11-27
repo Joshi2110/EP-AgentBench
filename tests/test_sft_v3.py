@@ -7,6 +7,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from _platform import requires_macos_sandbox
+
 from epagent.sft import config_at
 from epagent.sft_data import digest, reviewed_examples
 from epagent.synthetic import export_fixture, inject_setup, registered, score_trajectory
@@ -156,6 +158,7 @@ class V3DataTests(unittest.TestCase):
         self.assertEqual(double_recoveries, 3)
         self.assertGreaterEqual(len(lengths), 5)
 
+    @requires_macos_sandbox
     def test_scripted_demonstrations_reproduce_observations(self):
         spec = importlib.util.spec_from_file_location('build_v3', ROOT / 'scripts/build_sft_v3.py')
         module = importlib.util.module_from_spec(spec)
