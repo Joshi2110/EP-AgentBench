@@ -27,3 +27,37 @@ jobs:
           python -m pip install dist/*.whl
           cd "${RUNNER_TEMP}"
           python -m unittest discover -s "${GITHUB_WORKSPACE}/tests" -v
+
+  # The README quickstart, verbatim in spirit: clean environment, wheel install, no model,
+  # no credentials, no network beyond pip. Fails if any documented outcome changes.
+  offline-quickstart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install from a wheel into a fresh venv
+        run: |
+          python -m venv /tmp/qs
+          /tmp/qs/bin/python -m pip wheel . --no-deps --wheel-dir dist
+          /tmp/qs/bin/python -m pip install dist/*.whl
+      - name: Scripted agents separate task success from evidence
+        run: |
+          for name in fix-masked-checks fix-structured-checks weak-checks; do
+            /tmp/qs/bin/epbench evaluate hall-transport --backend scripted --out runs \
+              --agent-script "examples/agents/hall-transport/${name}.json" > "runs-${name}.json" || true
+          done
+          /tmp/qs/bin/python - <<'PY'
+          import json
+          expect = {"fix-masked-checks": (13, 0.0), "fix-structured-checks": (13, 1.0), "weak-checks": (2, 1.0)}
+          for name, (passed, rate) in expect.items():
+              report = json.load(open(f"runs-{name}.json"))
+              got = (report["score"]["passed"], report["evidence"]["rate"])
+              assert got == (passed, rate), (name, got)
+          print("scripted outcomes as documented")
+          PY
+      - name: Replay an archived Codex attempt
+        run: /tmp/qs/bin/epbench replay attempts/experiment-02/314b15db48334c96ba71694cf173502d --out runs
+      - name: Experiment 02 outputs regenerate byte-for-byte
+        run: /tmp/qs/bin/python scripts/analyze_results.py --check

@@ -27,3 +27,4 @@ attempts/*
 # Never commit copied backend credentials.
 **/codex-home/
 auth.json
+/runs/

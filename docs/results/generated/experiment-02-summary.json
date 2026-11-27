@@ -472,6 +472,20 @@
         }
       }
     },
+    "printed_outcome_sensitivity": {
+      "status": "sensitivity analysis, not pre-registered; the frozen parser remains the primary outcome",
+      "pattern": "(?mi)^[^\\n]{0,160}\\bchecks?\\b[^\\n]{0,80}\\b(passed|pass|ok)\\b[^\\n]{0,20}$",
+      "baseline": {
+        "masked_commands_with_summary_line": 6,
+        "mean_rate_frozen": 0.402,
+        "mean_rate_relaxed": 0.513
+      },
+      "structured": {
+        "masked_commands_with_summary_line": 0,
+        "mean_rate_frozen": 1.0,
+        "mean_rate_relaxed": 1.0
+      }
+    },
     "mechanical_vs_manual": {
       "supported": {
         "attempts": 30,

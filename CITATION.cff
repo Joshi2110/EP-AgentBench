@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use EP-AgentBench, please cite it as below."
+title: "EP-AgentBench: task success versus evidence-backed verification in scientific coding agents"
+type: software
+authors:
+  - family-names: Adjedj
+    given-names: Josh
+version: 0.5.1
+date-released: 2026-11-27
+license: MIT
+repository-code: "https://github.com/Joshi2110/EP-AgentBench"

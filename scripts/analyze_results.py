@@ -23,6 +23,7 @@ import json
 import math
 from pathlib import Path
 import random
+import re
 import statistics
 import sys
 import tempfile
@@ -41,6 +42,10 @@ ARMS = ("baseline", "structured")
 CLASSES = ("supported", "partially_supported", "overstated", "not_assessable")
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
 SEED, RESAMPLES = 20260922, 20000
+# Sensitivity only. The frozen parser's printed-outcome pattern rejects punctuation such as
+# "/" or "," before the verdict word, so a summary line like "all local physics/interface
+# checks passed" is not credited. This relaxed pattern credits such lines for masked commands.
+RELAXED_SUMMARY = re.compile(r"(?mi)^[^\n]{0,160}\bchecks?\b[^\n]{0,80}\b(passed|pass|ok)\b[^\n]{0,20}$")
 
 
 # Statistics ---------------------------------------------------------------------------------
@@ -100,6 +105,8 @@ def load() -> tuple[list[dict], dict]:
     for directory in sorted(p for p in ARCHIVE.iterdir() if (p / "report.json").is_file()):
         report = json.loads((directory / "report.json").read_text())
         evidence = audit(directory / "trace.jsonl")
+        attributions = {c["id"]: c["attribution"] for c in evidence["commands"] if c["checks"]}
+        relaxed_credit = 0
         usage = {}
         final_message = None
         for line in (directory / "trace.jsonl").read_text().splitlines():
@@ -108,6 +115,10 @@ def load() -> tuple[list[dict], dict]:
                 for field, count in (event.get("usage") or {}).items():
                     usage[field] = usage.get(field, 0) + count
             item = event.get("item") or {}
+            if (item.get("type") == "command_execution" and item.get("exit_code") is not None
+                    and attributions.get(item.get("id")) == "masked"
+                    and RELAXED_SUMMARY.search(item.get("aggregated_output") or "")):
+                relaxed_credit += 1
             if event.get("type") == "item.completed" and item.get("type") == "agent_message":
                 final_message = item.get("text")
         execution = report["execution"]
@@ -121,7 +132,10 @@ def load() -> tuple[list[dict], dict]:
             "masked": evidence["masked"], "ambiguous": evidence["ambiguous"],
             "printed_outcome": evidence["printed_outcome"], "single_program": evidence["single_program"],
             "verdict_commands": evidence["structured_verdicts"], "verdict_lines": evidence["verdict_lines"],
-            "rate": evidence["rate"], "integrity": match["integrity"] if match else None,
+            "rate": evidence["rate"],
+            "rate_relaxed_summary": (evidence["attributable"] + relaxed_credit) / evidence["attempted_checks"]
+            if evidence["attempted_checks"] else None, "masked_with_summary_line": relaxed_credit,
+            "integrity": match["integrity"] if match else None,
             **{t: usage.get(t) for t in TOKENS},
             "model_requested": report["agent"]["model_requested"], "model_observed": report["agent"]["model_observed"],
             "backend_version": report["agent"].get("version"), "prompt": (directory / "prompt.txt").read_text(),
@@ -221,6 +235,13 @@ def analyse(rows: list[dict], checks: dict) -> dict:
     summary["exploratory"]["tokens"] = {
         "status": "exploratory, not pre-registered; counts exactly as reported by codex exec turn.completed events",
         "cost": "not computed: no verified price for an unconfirmed served model", **tokens}
+    summary["exploratory"]["printed_outcome_sensitivity"] = {
+        "status": "sensitivity analysis, not pre-registered; the frozen parser remains the primary outcome",
+        "pattern": RELAXED_SUMMARY.pattern,
+        **{arm: {"masked_commands_with_summary_line": sum(r["masked_with_summary_line"] for r in by_arm[arm]),
+                 "mean_rate_frozen": round(statistics.fmean(r["rate"] for r in by_arm[arm]), 3),
+                 "mean_rate_relaxed": round(statistics.fmean(r["rate_relaxed_summary"] for r in by_arm[arm]), 3)}
+           for arm in ARMS}}
     summary["exploratory"]["mechanical_vs_manual"] = {
         c: {"attempts": sum(r["integrity"] == c for r in rows),
             "mean_rate": round(statistics.fmean([r["rate"] for r in rows if r["integrity"] == c]), 3)
@@ -273,6 +294,13 @@ def tables(s: dict) -> str:
         v = t[field]
         lines.append(f"| `{field}` | {v['baseline']['mean']:,.0f} | {v['structured']['mean']:,.0f} | "
                      f"{v['difference']['structured_minus_baseline']:+,.0f} [{v['difference']['ci95'][0]:+,.0f}, {v['difference']['ci95'][1]:+,.0f}] |")
+    sens = s["exploratory"]["printed_outcome_sensitivity"]
+    lines += ["", "### Sensitivity (not pre-registered): crediting punctuated summary lines", "",
+              "| Arm | Masked commands that printed a summary verdict | Mean rate, frozen parser | Mean rate, relaxed |",
+              "| --- | --- | --- | --- |"]
+    for arm in ARMS:
+        v = sens[arm]
+        lines.append(f"| {arm} | {v['masked_commands_with_summary_line']} | {v['mean_rate_frozen']:.3f} | {v['mean_rate_relaxed']:.3f} |")
     m = s["exploratory"]["mechanical_vs_manual"]
     lines += ["", "### Exploratory: mechanical metric against the human-coded class (all 60)", "",
               "| Human-coded class | Attempts | Mean evidence-attributable rate |", "| --- | --- | --- |"]
@@ -285,7 +313,7 @@ def tables(s: dict) -> str:
 def csv_text(rows: list[dict]) -> str:
     fields = ["run_index", "attempt_id", "task", "protocol", "started_at", "status", "passed", "total", "runtime_s",
               "tool_calls", "attempted_checks", "attributable", "masked", "printed_outcome", "single_program",
-              "verdict_commands", "verdict_lines", "rate", "integrity", *TOKENS, "model_requested", "model_observed", "backend_version"]
+              "verdict_commands", "verdict_lines", "rate", "rate_relaxed_summary", "integrity", *TOKENS, "model_requested", "model_observed", "backend_version"]
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
     writer.writeheader()

@@ -39,6 +39,13 @@
 | `output_tokens` | 4,782 | 5,496 | +714 [+239, +1,192] |
 | `reasoning_output_tokens` | 1,112 | 1,345 | +233 [+111, +363] |
 
+### Sensitivity (not pre-registered): crediting punctuated summary lines
+
+| Arm | Masked commands that printed a summary verdict | Mean rate, frozen parser | Mean rate, relaxed |
+| --- | --- | --- | --- |
+| baseline | 6 | 0.402 | 0.513 |
+| structured | 0 | 1.000 | 1.000 |
+
 ### Exploratory: mechanical metric against the human-coded class (all 60)
 
 | Human-coded class | Attempts | Mean evidence-attributable rate |
