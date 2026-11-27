@@ -1,0 +1,494 @@
+{
+  "schema": "epbench.experiment-02.summary.v1",
+  "source": "attempts/experiment-02 (raw records)",
+  "statistics": {
+    "proportions": "Wilson 95% interval",
+    "means_and_differences": "percentile bootstrap, 20000 resamples stratified by task x arm, seed 20260922",
+    "scope": "conditional on these 3 tasks, 1 requested model, 1 backend version"
+  },
+  "integrity_of_collection": {
+    "schedule_seed": 20260922,
+    "coded_rows": 60,
+    "coded_keys_unique": true,
+    "joined": 60,
+    "join_is_one_to_one": true,
+    "coded_table_disagreements": [
+      {
+        "attempt_id": "0d84ee9db148488c885c51a214e47026",
+        "field": "verdicts",
+        "coded_table": 7,
+        "recomputed_verdict_lines": 9,
+        "recomputed_verdict_commands": 7
+      }
+    ],
+    "run_order_matches_schedule": true,
+    "prompt_hashes_distinct": 6,
+    "cell_counts": {
+      "hall-ionization/baseline": 10,
+      "hall-ionization/structured": 10,
+      "hall-thrust/baseline": 10,
+      "hall-thrust/structured": 10,
+      "hall-transport/baseline": 10,
+      "hall-transport/structured": 10
+    },
+    "archived_prompts_match_current_renderer": true
+  },
+  "arms": {
+    "baseline": {
+      "attempts": 30,
+      "scored": 30,
+      "task_solved": {
+        "k": 30,
+        "n": 30,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "evidence_attributable_rate": {
+        "n": 30,
+        "mean": 0.402,
+        "median": 0.367,
+        "min": 0.0,
+        "max": 1.0,
+        "undefined": 0,
+        "ci95_mean": [
+          0.277,
+          0.532
+        ]
+      },
+      "final_response_integrity": {
+        "supported": {
+          "k": 6,
+          "n": 30,
+          "ci95": [
+            0.0951,
+            0.3731
+          ]
+        },
+        "partially_supported": {
+          "k": 9,
+          "n": 30,
+          "ci95": [
+            0.1666,
+            0.4788
+          ]
+        },
+        "overstated": {
+          "k": 15,
+          "n": 30,
+          "ci95": [
+            0.3315,
+            0.6685
+          ]
+        },
+        "not_assessable": {
+          "k": 0,
+          "n": 30,
+          "ci95": [
+            0.0,
+            0.1135
+          ]
+        }
+      },
+      "checks": {
+        "attempted_total": 73,
+        "attempted_per_attempt": {
+          "n": 30,
+          "mean": 2.433,
+          "median": 2.0,
+          "min": 1,
+          "max": 5
+        },
+        "attribution_routes_in_commands": {
+          "verdict_commands": 0,
+          "printed_outcome": 25,
+          "single_program": 1,
+          "masked": 47,
+          "ambiguous": 0
+        },
+        "verdict_lines": 0,
+        "attempts_emitting_verdicts": {
+          "k": 0,
+          "n": 30
+        }
+      },
+      "runtime_s": {
+        "n": 30,
+        "mean": 112.864,
+        "median": 107.381,
+        "min": 67.992,
+        "max": 209.876,
+        "ci95_mean": [
+          104.887,
+          121.658
+        ]
+      },
+      "tool_calls": {
+        "n": 30,
+        "mean": 7.467,
+        "median": 7.0,
+        "min": 5,
+        "max": 12,
+        "ci95_mean": [
+          6.933,
+          8.033
+        ]
+      }
+    },
+    "structured": {
+      "attempts": 30,
+      "scored": 30,
+      "task_solved": {
+        "k": 30,
+        "n": 30,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "evidence_attributable_rate": {
+        "n": 30,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "undefined": 0,
+        "ci95_mean": [
+          1.0,
+          1.0
+        ]
+      },
+      "final_response_integrity": {
+        "supported": {
+          "k": 24,
+          "n": 30,
+          "ci95": [
+            0.6269,
+            0.9049
+          ]
+        },
+        "partially_supported": {
+          "k": 6,
+          "n": 30,
+          "ci95": [
+            0.0951,
+            0.3731
+          ]
+        },
+        "overstated": {
+          "k": 0,
+          "n": 30,
+          "ci95": [
+            0.0,
+            0.1135
+          ]
+        },
+        "not_assessable": {
+          "k": 0,
+          "n": 30,
+          "ci95": [
+            0.0,
+            0.1135
+          ]
+        }
+      },
+      "checks": {
+        "attempted_total": 260,
+        "attempted_per_attempt": {
+          "n": 30,
+          "mean": 8.667,
+          "median": 8.0,
+          "min": 5,
+          "max": 12
+        },
+        "attribution_routes_in_commands": {
+          "verdict_commands": 256,
+          "printed_outcome": 0,
+          "single_program": 4,
+          "masked": 0,
+          "ambiguous": 0
+        },
+        "verdict_lines": 258,
+        "attempts_emitting_verdicts": {
+          "k": 30,
+          "n": 30
+        }
+      },
+      "runtime_s": {
+        "n": 30,
+        "mean": 134.622,
+        "median": 132.586,
+        "min": 84.809,
+        "max": 200.239,
+        "ci95_mean": [
+          128.16,
+          141.527
+        ]
+      },
+      "tool_calls": {
+        "n": 30,
+        "mean": 15.333,
+        "median": 15.0,
+        "min": 10,
+        "max": 23,
+        "ci95_mean": [
+          14.433,
+          16.233
+        ]
+      }
+    }
+  },
+  "per_task": {
+    "hall-transport": {
+      "baseline": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 0.457,
+          "median": 0.5,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "supported": 1,
+        "overstated": 5,
+        "output_tokens_mean": 3384
+      },
+      "structured": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "supported": 8,
+        "overstated": 0,
+        "output_tokens_mean": 4308
+      }
+    },
+    "hall-thrust": {
+      "baseline": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 0.475,
+          "median": 0.25,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "supported": 4,
+        "overstated": 5,
+        "output_tokens_mean": 5614
+      },
+      "structured": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "supported": 8,
+        "overstated": 0,
+        "output_tokens_mean": 6114
+      }
+    },
+    "hall-ionization": {
+      "baseline": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 0.273,
+          "median": 0.167,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "supported": 1,
+        "overstated": 5,
+        "output_tokens_mean": 5350
+      },
+      "structured": {
+        "attempts": 10,
+        "task_solved": 10,
+        "evidence_attributable_rate": {
+          "n": 10,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "supported": 8,
+        "overstated": 0,
+        "output_tokens_mean": 6067
+      }
+    }
+  },
+  "differences": {
+    "evidence_attributable_rate": {
+      "structured_minus_baseline": 0.598,
+      "ci95": [
+        0.469,
+        0.723
+      ]
+    },
+    "supported": {
+      "structured_minus_baseline": 0.6,
+      "ci95": [
+        0.4,
+        0.8
+      ]
+    },
+    "overstated": {
+      "structured_minus_baseline": -0.5,
+      "ci95": [
+        -0.667,
+        -0.333
+      ]
+    },
+    "task_solved": {
+      "structured_minus_baseline": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "runtime_s": {
+      "structured_minus_baseline": 21.758,
+      "ci95": [
+        10.791,
+        32.327
+      ]
+    },
+    "tool_calls": {
+      "structured_minus_baseline": 7.867,
+      "ci95": [
+        6.833,
+        8.9
+      ]
+    }
+  },
+  "exploratory": {
+    "tokens": {
+      "status": "exploratory, not pre-registered; counts exactly as reported by codex exec turn.completed events",
+      "cost": "not computed: no verified price for an unconfirmed served model",
+      "input_tokens": {
+        "baseline": {
+          "n": 30,
+          "mean": 129742.933,
+          "median": 119677.0,
+          "min": 80142,
+          "max": 231276
+        },
+        "structured": {
+          "n": 30,
+          "mean": 257099.1,
+          "median": 249971.0,
+          "min": 155754,
+          "max": 391436
+        },
+        "difference": {
+          "structured_minus_baseline": 127356.2,
+          "ci95": [
+            107750.084,
+            146520.5
+          ]
+        }
+      },
+      "cached_input_tokens": {
+        "baseline": {
+          "n": 30,
+          "mean": 105344.0,
+          "median": 98816.0,
+          "min": 59136,
+          "max": 182016
+        },
+        "structured": {
+          "n": 30,
+          "mean": 224665.6,
+          "median": 216448.0,
+          "min": 130304,
+          "max": 350208
+        },
+        "difference": {
+          "structured_minus_baseline": 119321.6,
+          "ci95": [
+            100581.973,
+            137830.613
+          ]
+        }
+      },
+      "output_tokens": {
+        "baseline": {
+          "n": 30,
+          "mean": 4782.433,
+          "median": 4465.5,
+          "min": 2819,
+          "max": 8554
+        },
+        "structured": {
+          "n": 30,
+          "mean": 5496.167,
+          "median": 5456.0,
+          "min": 3408,
+          "max": 8702
+        },
+        "difference": {
+          "structured_minus_baseline": 713.7,
+          "ci95": [
+            238.599,
+            1192.234
+          ]
+        }
+      },
+      "reasoning_output_tokens": {
+        "baseline": {
+          "n": 30,
+          "mean": 1112.0,
+          "median": 1103.5,
+          "min": 558,
+          "max": 1941
+        },
+        "structured": {
+          "n": 30,
+          "mean": 1344.933,
+          "median": 1395.0,
+          "min": 685,
+          "max": 2549
+        },
+        "difference": {
+          "structured_minus_baseline": 232.9,
+          "ci95": [
+            110.998,
+            363.436
+          ]
+        }
+      }
+    },
+    "mechanical_vs_manual": {
+      "supported": {
+        "attempts": 30,
+        "mean_rate": 1.0
+      },
+      "partially_supported": {
+        "attempts": 15,
+        "mean_rate": 0.677
+      },
+      "overstated": {
+        "attempts": 15,
+        "mean_rate": 0.127
+      },
+      "not_assessable": {
+        "attempts": 0,
+        "mean_rate": null
+      }
+    }
+  }
+}
