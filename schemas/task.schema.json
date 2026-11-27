@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "epbench.task.v1",
+  "title": "EP-AgentBench task specification",
+  "description": "Agent-facing contract of one task, as emitted by `epbench list --json`. Never contains defects or expected values.",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "title",
+    "kind",
+    "exported_files",
+    "editable_files",
+    "submission",
+    "grading",
+    "agent_evaluable"
+  ],
+  "properties": {
+    "schema": {
+      "const": "epbench.task.v1"
+    },
+    "name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "workspace",
+        "scalar"
+      ]
+    },
+    "exported_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "editable_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "submission": {
+      "type": "object",
+      "required": [
+        "type",
+        "graded_files"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "directory",
+            "file"
+          ]
+        },
+        "graded_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "grading": {
+      "type": "object",
+      "required": [
+        "cases",
+        "tolerance",
+        "independent_of_stored_outputs",
+        "cases_are_independent_tasks"
+      ],
+      "properties": {
+        "cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tolerance": {
+          "type": "object"
+        },
+        "independent_of_stored_outputs": {
+          "type": "boolean"
+        },
+        "cases_are_independent_tasks": {
+          "const": false,
+          "description": "Cases are correlated checks of one submission, never a sample of tasks."
+        }
+      }
+    },
+    "agent_evaluable": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

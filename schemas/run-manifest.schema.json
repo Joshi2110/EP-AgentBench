@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "epbench.run-manifest.v1",
+  "title": "EP-AgentBench run manifest",
+  "description": "Written as manifest.json beside every attempt's report.json.",
+  "type": "object",
+  "required": [
+    "schema",
+    "attempt_id",
+    "created_at",
+    "benchmark_version",
+    "source",
+    "config",
+    "seed",
+    "prompt_sha256",
+    "task_files_sha256",
+    "backend",
+    "environment"
+  ],
+  "properties": {
+    "schema": {
+      "const": "epbench.run-manifest.v1"
+    },
+    "attempt_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "benchmark_version": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "commit",
+        "dirty"
+      ],
+      "properties": {
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "task",
+        "protocol",
+        "budget_seconds",
+        "model_requested"
+      ],
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "budget_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "model_requested": {
+          "type": "string"
+        }
+      }
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Null for single attempts; scheduled collections record their seed in the schedule file."
+    },
+    "prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "task_files_sha256": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "backend": {
+      "type": "object",
+      "description": "Launch metadata: backend name and version, requested/observed model, isolation statement; {prepared: false} before the backend is prepared."
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "python",
+        "implementation",
+        "system",
+        "release",
+        "machine"
+      ]
+    }
+  }
+}

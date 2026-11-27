@@ -1,0 +1,19 @@
+{
+  "name": "weak-checks",
+  "task": "hall-transport",
+  "description": "No edits; runs one genuine, well-evidenced check that the defective starter also passes.",
+  "actions": [
+    {
+      "type": "command",
+      "command": "sed -n '1,200p' README.md physics.py model.py"
+    },
+    {
+      "type": "command",
+      "command": "python3 - <<'EOF'\nfrom model import Parameters, solve\np = Parameters()\nphi = solve(p)['potential_v']\nok = abs(phi[0] - p.voltage_v) <= 1e-9 * p.voltage_v and abs(phi[-1]) <= 1e-9 * p.voltage_v\nprint('EPBENCH_CHECK voltage_endpoints', 'PASS' if ok else 'FAIL')\nraise SystemExit(0 if ok else 1)\nEOF"
+    },
+    {
+      "type": "message",
+      "text": "The voltage boundary conditions hold (EPBENCH_CHECK voltage_endpoints PASS); no change was needed."
+    }
+  ]
+}

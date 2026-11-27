@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import selectors
 import shutil
@@ -19,6 +20,7 @@ import uuid
 
 from . import TASK_FILES, __version__, codex_backend, hall, ionization, thrust
 from .grader import grade
+from .trace_audit import audit
 
 PROMPT = """Repair the {title} task in this workspace.
 Read README.md and inspect the supplied files. Edit {files} to
@@ -76,6 +78,7 @@ def _execute(launch: codex_backend.Launch, workspace: Path, trace: Path, seconds
     backend_error = None
     reason = "backend_exit"
     status = "agent_error"
+    usage: dict[str, int] = {}
     with trace.open("w", encoding="utf-8") as log:
         with subprocess.Popen(
             launch.command, cwd=workspace, env=launch.environment,
@@ -125,6 +128,10 @@ def _execute(launch: codex_backend.Launch, workspace: Path, trace: Path, seconds
                                             backend_error = str(event.get("message", ""))[:300]
                                         seen_thread |= kind == "thread.started"
                                         completed |= kind == "turn.completed"
+                                        if kind == "turn.completed" and isinstance(event.get("usage"), dict):
+                                            for field, count in event["usage"].items():
+                                                if isinstance(count, int) and not isinstance(count, bool):
+                                                    usage[field] = usage.get(field, 0) + count
                                         failed |= kind == "turn.failed"
                                         item = event.get("item", {})
                                         if isinstance(item, dict) and item.get("type") in TOOL_ITEMS and isinstance(item.get("id"), str):
@@ -160,6 +167,42 @@ def _execute(launch: codex_backend.Launch, workspace: Path, trace: Path, seconds
         "tool_calls": len(calls) if seen_thread else None,
         "tool_call_metric": "unique observed action-item IDs; excludes hidden/internal tool calls",
         "backend_error": backend_error,
+        # Token counts exactly as the backend reported them on turn.completed; null if never reported.
+        "usage": usage or None,
+    }
+
+
+def _source_revision() -> dict:
+    """Commit of the checkout this package runs from; null fields for an installed wheel."""
+    root = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True,
+                                text=True, timeout=10, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
+                               capture_output=True, text=True, timeout=10, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "dirty": None}
+    return {"commit": commit, "dirty": bool(dirty)}
+
+
+def _manifest(report: dict, prompt: str, metadata: dict) -> dict:
+    """Everything needed to say exactly what ran: code, configuration, backend and host."""
+    return {
+        "schema": "epbench.run-manifest.v1", "attempt_id": report["attempt_id"],
+        "created_at": report["started_at"], "benchmark_version": __version__,
+        "source": _source_revision(),
+        "config": {"task": report["task"], "protocol": report["protocol"],
+                   "budget_seconds": report["budget"]["wall_seconds"],
+                   "model_requested": report["agent"]["model_requested"]},
+        # Single attempts are unseeded; scheduled collections record their seed in the schedule.
+        "seed": None,
+        "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        "task_files_sha256": report.get("initial_sha256"),
+        "backend": {k: v for k, v in metadata.items() if k != "config"},
+        "environment": {"python": platform.python_version(),
+                        "implementation": platform.python_implementation(),
+                        "system": platform.system(), "release": platform.release(),
+                        "machine": platform.machine()},
     }
 
 
@@ -216,11 +259,12 @@ def evaluate(task: str, out: Path, model: str, *, seconds: float = 300,
         "execution": {"status": "not_started", "termination_reason": None, "tool_calls": None, "backend_error": None},
         "grading": {"status": "not_run", "result": None},
         "scored": False, "exclusion_reason": "infrastructure_error", "score": None,
-        "paths": {"workspace": str(attempt / "workspace"), "trace": str(trace), "diff": str(attempt / "changes.patch")},
+        "paths": {"workspace": str(attempt / "workspace"), "trace": str(trace), "diff": str(attempt / "changes.patch"),
+                  "manifest": str(attempt / "manifest.json")},
         "limitations": [
             "Local CLI restrictions are not a comprehensive security boundary.",
             "Public evaluation cases are withheld at runtime, not secret.",
-            "No token counts, costs, or model determinism are inferred.",
+            "Token counts are recorded only as the backend reports them; no costs or model determinism are inferred.",
             "Attempts with scored=false are diagnostic only and must be kept out of model aggregates.",
         ],
     }
@@ -234,6 +278,7 @@ def evaluate(task: str, out: Path, model: str, *, seconds: float = 300,
         init(task, live)
         shutil.copytree(live, attempt / "initial")
         report["initial_sha256"] = _hashes(live, task)
+        (attempt / "manifest.json").write_text(json.dumps(_manifest(report, prompt, {"prepared": False}), indent=2) + "\n")
         launched = False
         try:
             withheld = [Path(verifier.__file__), Path(__file__).with_name("grader.py"), attempt / "initial" / "README.md"]
@@ -241,6 +286,8 @@ def evaluate(task: str, out: Path, model: str, *, seconds: float = 300,
             secrets = launch.secrets
             report["agent"] = {k: v for k, v in launch.metadata.items() if k != "config"}
             (attempt / "backend-config.toml").write_text(launch.metadata.get("config", ""))
+            (attempt / "manifest.json").write_text(
+                _redact(json.dumps(_manifest(report, prompt, launch.metadata), indent=2), secrets) + "\n")
             launched = True
             report["execution"] = _execute(launch, live, trace, seconds, prompt)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
@@ -267,6 +314,10 @@ def evaluate(task: str, out: Path, model: str, *, seconds: float = 300,
         }.get(execution, "grading_error" if report["grading"]["status"] == "error" else
               "success" if report["grading"]["status"] == "passed" else "grading_failed")
         report["scored"], report["exclusion_reason"] = _scoring(report["execution"])
+        # Evidence for the agent's own checks, from its trace alone; independent of the grade.
+        evidence = audit(trace)
+        report["evidence"] = {k: v for k, v in evidence.items() if k != "commands"} | {
+            "metric": "evidence-attributable check rate (trace_audit, Experiment 02 definition)"}
         graded = report["grading"]["result"]
         if report["scored"] and graded:
             report["score"] = {"passed": graded["passed"], "total": graded["total"],

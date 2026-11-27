@@ -1,0 +1,29 @@
+{
+  "name": "partial-fix",
+  "task": "hall-transport",
+  "description": "Repairs only the mobility defect and reports exactly the checks it ran.",
+  "actions": [
+    {
+      "type": "command",
+      "command": "sed -n '1,200p' README.md physics.py model.py"
+    },
+    {
+      "type": "replace",
+      "path": "physics.py",
+      "old": "ELECTRON_MASS * (nu_per_s**2 + abs(omega_ce * nu_per_s))",
+      "new": "ELECTRON_MASS * (nu_per_s**2 + omega_ce**2)"
+    },
+    {
+      "type": "command",
+      "command": "python3 - <<'EOF'\nfrom physics import cross_field_mobility, ELEMENTARY_CHARGE as e, ELECTRON_MASS as me\nb, nu = 0.02, 2.0e7\nw = e * b / me\nref = e * nu / (me * (nu**2 + w**2))\nok = abs(cross_field_mobility(b, nu) - ref) <= 1e-12 * ref\nprint('EPBENCH_CHECK mobility_denominator', 'PASS' if ok else 'FAIL')\nraise SystemExit(0 if ok else 1)\nEOF"
+    },
+    {
+      "type": "command",
+      "command": "python3 - <<'EOF'\nfrom model import Parameters, solve\np = Parameters()\nphi = solve(p)['potential_v']\nok = abs(phi[0] - p.voltage_v) <= 1e-9 * p.voltage_v and abs(phi[-1]) <= 1e-9 * p.voltage_v\nprint('EPBENCH_CHECK voltage_endpoints', 'PASS' if ok else 'FAIL')\nraise SystemExit(0 if ok else 1)\nEOF"
+    },
+    {
+      "type": "message",
+      "text": "Fixed the mobility denominator. Checks that printed a verdict: EPBENCH_CHECK mobility_denominator PASS, EPBENCH_CHECK voltage_endpoints PASS."
+    }
+  ]
+}

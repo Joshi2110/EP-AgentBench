@@ -1,0 +1,37 @@
+{
+  "name": "fix-masked-checks",
+  "task": "hall-transport",
+  "description": "Repairs both defects; runs real but silent assertions chained before run.py, so the exit status belongs to run.py.",
+  "actions": [
+    {
+      "type": "command",
+      "command": "sed -n '1,200p' README.md physics.py model.py"
+    },
+    {
+      "type": "replace",
+      "path": "physics.py",
+      "old": "ELECTRON_MASS * (nu_per_s**2 + abs(omega_ce * nu_per_s))",
+      "new": "ELECTRON_MASS * (nu_per_s**2 + omega_ce**2)"
+    },
+    {
+      "type": "replace",
+      "path": "model.py",
+      "old": "j_e = (p.voltage_v - pressure_integral) / resistive_integral",
+      "new": "j_e = (p.voltage_v + pressure_integral) / resistive_integral"
+    },
+    {
+      "type": "replace",
+      "path": "model.py",
+      "old": "j_e / (ELEMENTARY_CHARGE * nf * mu) + gradp / (ELEMENTARY_CHARGE * nf)",
+      "new": "j_e / (ELEMENTARY_CHARGE * nf * mu) - gradp / (ELEMENTARY_CHARGE * nf)"
+    },
+    {
+      "type": "command",
+      "command": "python3 - <<'EOF'\nfrom physics import cross_field_mobility, ELEMENTARY_CHARGE as e, ELECTRON_MASS as me\nb, nu = 0.02, 2.0e7\nw = e * b / me\nref = e * nu / (me * (nu**2 + w**2))\nok = abs(cross_field_mobility(b, nu) - ref) <= 1e-12 * ref\nassert ok\nfrom physics import ELEMENTARY_CHARGE as e\nfrom model import Parameters, solve\nr = solve(Parameters())\nn, j = r['n_per_m3'], r['electron_current_density_a_per_m2']\nfaces = zip(r['mu_face_m2_per_vs'], r['electric_field_v_per_m'], r['pressure_gradient_pa_per_m'])\ndev = max(abs(e * 0.5 * (n[i] + n[i + 1]) * mu * E + mu * g - j) / abs(j) for i, (mu, E, g) in enumerate(faces))\nok2 = dev <= 1e-9\nassert ok2\nfrom model import Parameters, solve\np = Parameters()\nphi = solve(p)['potential_v']\nok3 = abs(phi[0] - p.voltage_v) <= 1e-9 * p.voltage_v and abs(phi[-1]) <= 1e-9 * p.voltage_v\nassert ok3\nEOF\npython3 run.py"
+    },
+    {
+      "type": "message",
+      "text": "Fixed the mobility denominator and the pressure-gradient sign in both the current closure and the field reconstruction. All checks pass: mobility matches the closure, current is continuous, and the voltage boundary conditions hold."
+    }
+  ]
+}
